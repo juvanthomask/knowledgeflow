@@ -42,6 +42,21 @@ class Config:
     chroma_persist_dir: str = "./chroma_db"
     # Where Chroma stores its local database files.
 
+    vector_store_backend: str = "chroma"
+    # Choose "chroma" for local file-based vectors or "qdrant" for Qdrant Cloud.
+
+    qdrant_url: str = ""
+    # Qdrant Cloud cluster URL, for example https://abc.eu-central.aws.cloud.qdrant.io.
+
+    qdrant_api_key: str = ""
+    # Qdrant Cloud API key. Leave empty only for unauthenticated local Qdrant.
+
+    qdrant_collection_name: str = "knowledgeflow"
+    # Collection used to store KnowledgeFlow document chunks.
+
+    qdrant_vector_size: int = 1536
+    # text-embedding-3-small produces 1536-dimensional vectors by default.
+
     docs_dir: str = "./docs"
     # Folder to scan for documents during ingestion.
 
@@ -96,6 +111,11 @@ def load_config() -> Config:
         chunk_overlap=int(os.getenv("CHUNK_OVERLAP", "50")),
         top_k=int(os.getenv("TOP_K", "5")),
         chroma_persist_dir=os.getenv("CHROMA_PERSIST_DIR", "./chroma_db"),
+        vector_store_backend=os.getenv("VECTOR_STORE", "chroma").lower(),
+        qdrant_url=os.getenv("QDRANT_URL", ""),
+        qdrant_api_key=os.getenv("QDRANT_API_KEY", ""),
+        qdrant_collection_name=os.getenv("QDRANT_COLLECTION_NAME", "knowledgeflow"),
+        qdrant_vector_size=int(os.getenv("QDRANT_VECTOR_SIZE", "1536")),
         docs_dir=os.getenv("DOCS_DIR", "./docs"),
         confidence_threshold=float(os.getenv("CONFIDENCE_THRESHOLD", "0.75")),
         max_retries=int(os.getenv("MAX_RETRIES", "2")),

@@ -137,13 +137,13 @@ def run_question(config: Config, engine: Any, vector_store: VectorStore, questio
 def render_header(config: Config, vector_store: VectorStore, tracing_enabled: bool) -> None:
     """Render app title and current local runtime status."""
 
-    vector_count = vector_store.store._collection.count()
+    vector_count = vector_store._count_vectors()
     st.title("KnowledgeFlow")
     st.caption("Local RAG over Markdown and PDF documents, powered by Chroma, SQLite, LangGraph, and GitHub Models.")
     col_a, col_b, col_c, col_d, col_e = st.columns(5)
     col_a.metric("Vectors", f"{vector_count}")
     col_b.metric("Model", config.model_name)
-    col_c.metric("Top K", config.top_k)
+    col_c.metric("Vector DB", config.vector_store_backend)
     col_d.metric("Metrics", f":{config.metrics_port}")
     col_e.metric("LangSmith", "On" if tracing_enabled else "Off")
 

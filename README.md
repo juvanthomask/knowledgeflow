@@ -46,6 +46,24 @@ cp .env.example .env
 
 Edit `.env` and set `GITHUB_TOKEN`. KnowledgeFlow uses GitHub Models through the OpenAI-compatible API, so the model names must keep the `openai/` prefix.
 
+By default, vectors are stored locally in Chroma:
+
+```env
+VECTOR_STORE=chroma
+```
+
+To use Qdrant Cloud instead, set:
+
+```env
+VECTOR_STORE=qdrant
+QDRANT_URL=https://your-cluster-url
+QDRANT_API_KEY=your_qdrant_api_key
+QDRANT_COLLECTION_NAME=knowledgeflow
+QDRANT_VECTOR_SIZE=1536
+```
+
+After switching vector stores, run ingestion again so the selected backend has document chunks.
+
 ## Usage
 
 Ingest the sample documents:
@@ -90,7 +108,7 @@ python main.py query "Who is the prime minister of India?"
 | `knowledgeflow/ingestion/loader.py` | Loads Markdown and PDF files into documents. |
 | `knowledgeflow/ingestion/splitter.py` | Splits documents into overlapping chunks. |
 | `knowledgeflow/ingestion/embedder.py` | Creates the GitHub Models embedding client. |
-| `knowledgeflow/storage/vector_store.py` | Wraps local persistent Chroma operations. |
+| `knowledgeflow/storage/vector_store.py` | Wraps Chroma or Qdrant vector-store operations. |
 | `knowledgeflow/storage/database.py` | Defines SQLite query history and eval tables. |
 | `knowledgeflow/storage/cache.py` | Provides a local TTL cache with hit ratio tracking. |
 | `knowledgeflow/retrieval/retriever.py` | Retrieves chunks, caches results, and formats context. |
@@ -128,7 +146,7 @@ Chunking splits long documents into smaller overlapping pieces. Smaller pieces m
 
 Embeddings convert text into numeric vectors that encode meaning. Similar ideas land near each other in vector space, even when the wording differs.
 
-Vector search compares the query vector to stored chunk vectors and returns the closest matches. Chroma stores those vectors locally in `./chroma_db`.
+Vector search compares the query vector to stored chunk vectors and returns the closest matches. Chroma stores those vectors locally in `./chroma_db`; Qdrant stores them in your configured Qdrant collection.
 
 LangGraph state is the shared typed dictionary passed between nodes. Each node reads the keys it needs and returns only the keys it changes.
 
