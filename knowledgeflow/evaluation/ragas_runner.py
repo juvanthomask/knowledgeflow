@@ -11,6 +11,7 @@ from typing import Any
 from datasets import Dataset
 from langchain_openai import ChatOpenAI
 from ragas import evaluate
+from ragas.run_config import RunConfig 
 from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.llms import LangchainLLMWrapper
 
@@ -148,6 +149,12 @@ def run_ragas_evaluation(
         context_recall,
         answer_correctness,
     ]
+    run_config = RunConfig(
+        timeout=180,
+        max_retries=10,
+        max_wait=60,
+        max_workers=1
+    )
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=DeprecationWarning, module="ragas")
         result = evaluate(
@@ -155,11 +162,21 @@ def run_ragas_evaluation(
             metrics=metrics,
             llm=_make_ragas_llm(config),
             embeddings=_make_ragas_embeddings(config),
+            run_config=run_config,
             raise_exceptions=False,
         )
 
-    summary = {key: float(value) for key, value in dict(result).items()}
-    score_rows = result.to_pandas().to_dict(orient="records")
+    scores_df = result.to_pandas()
+    metric_cols = [m.name for m in metrics]
+    summary = {
+        col: float(scores_df[col].mean())
+        for col in metric_cols
+        if col in scores_df.columns
+    }
+    score_rows = scores_df.to_dict(orient="records")
+
+    # summary = {key: float(value) for key, value in dict(result).items()}
+    # score_rows = result.to_pandas().to_dict(orient="records")
     return summary, score_rows
 
 
