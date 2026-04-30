@@ -16,3 +16,5 @@ knowledgeflow.db
 .ruff_cache/
 .coverage
 htmlcov/
+evals/results/
+.ragas/

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "q3_revenue",
+    "question": "What was Arclight's Q3 2024 revenue?",
+    "reference": "Arclight Systems reported Q3 2024 revenue of $42.3 million, up 18% year over year.",
+    "expected_sources": ["sample_report.md"]
+  },
+  {
+    "id": "cloudsync_revenue_share",
+    "question": "Which product was Arclight's top product in Q3 and what share of revenue did it represent?",
+    "reference": "CloudSync was Arclight's top product in Q3 2024 and represented 54% of total revenue.",
+    "expected_sources": ["sample_report.md"]
+  },
+  {
+    "id": "security_policy_summary",
+    "question": "Summarise the main requirements in Arclight's IT security policy.",
+    "reference": "The policy requires 12+ character passwords rotated every 90 days with no reuse of the last 10, MFA for all internal tools, VPN for remote access, data classification into Public, Internal, Confidential, and Restricted, and a four-step incident response process.",
+    "expected_sources": ["sample_policy.md"]
+  },
+  {
+    "id": "data_classification",
+    "question": "What does Confidential data include in Arclight's security policy?",
+    "reference": "Confidential data includes financial results, contracts, personnel records, and non-public product plans.",
+    "expected_sources": ["sample_policy.md"]
+  },
+  {
+    "id": "cloudsync_pricing",
+    "question": "What are the CloudSync Starter and Pro pricing tiers?",
+    "reference": "CloudSync Starter costs $29 per month and includes 100GB of storage. Pro costs $79 per month and includes 1TB of storage.",
+    "expected_sources": ["sample_faq.md"]
+  },
+  {
+    "id": "cloudsync_security",
+    "question": "How does CloudSync protect files?",
+    "reference": "CloudSync uses end-to-end encryption for data at rest and in transit, protecting files during upload, storage, download, and cross-device synchronisation.",
+    "expected_sources": ["sample_faq.md"]
+  }
+]

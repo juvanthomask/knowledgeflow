@@ -90,6 +90,14 @@ Show the full graph state and retrieved context:
 python main.py query "What was Q3 revenue?" --debug
 ```
 
+Run the golden dataset through RAGAS evaluation:
+
+```bash
+python main.py evaluate
+```
+
+This reads `evals/golden_dataset.json`, runs each question through the same LangGraph agent, scores the results with RAGAS, writes `evals/results/latest.json`, and stores a compact eval run in SQLite.
+
 Try these examples after ingestion:
 
 ```bash
@@ -104,6 +112,7 @@ python main.py query "Who is the prime minister of India?"
 | --- | --- |
 | `main.py` | CLI entrypoint for `ingest` and `query`. |
 | `streamlit_app.py` | Browser UI for ingestion, chat, sources, and debug context. |
+| `evals/golden_dataset.json` | Curated reference questions and answers for repeatable RAGAS evaluation. |
 | `knowledgeflow/config.py` | Loads `.env` into a simple dataclass. |
 | `knowledgeflow/ingestion/loader.py` | Loads Markdown and PDF files into documents. |
 | `knowledgeflow/ingestion/splitter.py` | Splits documents into overlapping chunks. |
@@ -151,6 +160,8 @@ Vector search compares the query vector to stored chunk vectors and returns the 
 LangGraph state is the shared typed dictionary passed between nodes. Each node reads the keys it needs and returns only the keys it changes.
 
 Self-critique asks a second model call to judge whether the generated answer is grounded in the retrieved context. Low scores trigger a query rewrite and another retrieval attempt.
+
+RAGAS evaluation runs a fixed golden dataset through the whole RAG pipeline and scores answer faithfulness, answer relevancy, context precision, context recall, and answer correctness. The golden dataset matters because it gives you the same questions every run, so changes to chunking, retrieval, prompts, or vector stores can be compared honestly.
 
 ## Tuning Guide
 

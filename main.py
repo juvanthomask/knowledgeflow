@@ -14,6 +14,13 @@ from sqlalchemy.orm import Session
 from knowledgeflow.agent.graph import build_graph
 from knowledgeflow.agent.state import AgentState
 from knowledgeflow.config import Config, load_config
+from knowledgeflow.evaluation.golden import load_golden_dataset
+from knowledgeflow.evaluation.ragas_runner import (
+    persist_eval_result,
+    render_eval_summary,
+    run_agent_for_examples,
+    run_ragas_evaluation,
+)
 from knowledgeflow.ingestion.embedder import EmbedderService
 from knowledgeflow.ingestion.loader import DocumentLoader
 from knowledgeflow.ingestion.splitter import ChunkSplitter
@@ -112,6 +119,41 @@ def query_command(config: Config, question: str, debug: bool) -> None:
         console.print(final_state["context"])
 
 
+def evaluate_command(config: Config, dataset_path: Path, output_path: Path) -> None:
+    """Run the golden dataset through KnowledgeFlow and score it with RAGAS."""
+
+    vector_store = build_vector_store(config)
+    if vector_store.is_empty():
+        console.print("[red]Vector store is empty.[/red] Run: python main.py ingest")
+        logger.warning("evaluation_rejected_empty_vector_store")
+        return
+
+    engine = init_db(config.database_url)
+    examples = load_golden_dataset(dataset_path)
+    console.print(f"[cyan]Running {len(examples)} golden examples[/cyan] from {dataset_path}")
+    rows = run_agent_for_examples(config, engine, vector_store, examples)
+    summary, score_rows = run_ragas_evaluation(config, rows)
+
+    merged_rows = []
+    for row, score_row in zip(rows, score_rows, strict=True):
+        merged = dict(row)
+        merged["ragas_scores"] = {
+            key: value
+            for key, value in score_row.items()
+            if key
+            not in {
+                "user_input",
+                "response",
+                "retrieved_contexts",
+                "reference",
+            }
+        }
+        merged_rows.append(merged)
+
+    persist_eval_result(engine, summary, merged_rows, output_path)
+    render_eval_summary(summary, merged_rows, output_path)
+
+
 def render_answer(final_state: dict, latency_ms: float) -> None:
     """Render the final answer, metadata, and sources with Rich."""
 
@@ -142,6 +184,20 @@ def parse_args() -> argparse.Namespace:
     query_parser.add_argument("question", help="Question to ask the KnowledgeFlow agent")
     query_parser.add_argument("--debug", action="store_true", help="Show full state and prompt context")
 
+    eval_parser = subparsers.add_parser("evaluate", help="Run RAGAS evals over the golden dataset")
+    eval_parser.add_argument(
+        "--dataset",
+        type=Path,
+        default=Path("evals/golden_dataset.json"),
+        help="Path to the golden dataset JSON file",
+    )
+    eval_parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("evals/results/latest.json"),
+        help="Where to write the evaluation result JSON",
+    )
+
     return parser.parse_args()
 
 
@@ -157,6 +213,8 @@ def main() -> None:
         ingest_command(config)
     elif args.command == "query":
         query_command(config, args.question, args.debug)
+    elif args.command == "evaluate":
+        evaluate_command(config, args.dataset, args.output)
 
 
 if __name__ == "__main__":

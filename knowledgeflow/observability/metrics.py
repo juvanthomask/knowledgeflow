@@ -6,6 +6,10 @@ import threading
 
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, start_http_server
 
+from knowledgeflow.observability.logging_config import get_logger
+
+logger = get_logger(__name__)
+
 REGISTRY = CollectorRegistry()
 
 QUERIES_TOTAL = Counter(
@@ -79,8 +83,16 @@ CACHE_HIT_RATIO = Gauge(
 def start_metrics_server(port: int) -> None:
     """Start a daemon-thread Prometheus HTTP server."""
 
+    def run_server() -> None:
+        """Bind the metrics server and log instead of crashing on bind failure."""
+
+        try:
+            start_http_server(port, registry=REGISTRY)
+        except OSError as exc:
+            logger.warning("metrics_server_start_failed", port=port, error=str(exc))
+
     thread = threading.Thread(
-        target=lambda: start_http_server(port, registry=REGISTRY),
+        target=run_server,
         daemon=True,
     )
     thread.start()
