@@ -149,7 +149,6 @@ def evaluate_command(config: Config, dataset_path: Path, output_path: Path) -> N
             }
         }
         merged_rows.append(merged)
-
     persist_eval_result(engine, summary, merged_rows, output_path)
     render_eval_summary(summary, merged_rows, output_path)
 

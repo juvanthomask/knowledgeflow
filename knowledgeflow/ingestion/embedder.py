@@ -22,6 +22,9 @@ class EmbedderService:
             model=config.embedding_model,
             api_key=config.github_token,
             base_url=config.github_models_base_url,
+            max_retries=0,
+            retry_min_seconds=config.api_rate_limit_cooldown_seconds,
+            retry_max_seconds=config.api_rate_limit_cooldown_seconds,
         )
 
     def get_embeddings(self) -> OpenAIEmbeddings:

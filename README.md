@@ -171,6 +171,10 @@ RAGAS evaluation runs a fixed golden dataset through the whole RAG pipeline and 
 
 `CONFIDENCE_THRESHOLD` controls retry sensitivity. A lower threshold returns answers faster with fewer rewrites. A higher threshold is stricter and can improve grounding at the cost of latency and tokens.
 
+`API_RATE_LIMIT_COOLDOWN_SECONDS` controls the minimum wait after a `429 Too Many Requests` response before the app retries. The default is `60`, which is long enough to avoid the fast retry loop that usually trips GitHub Models rate limits.
+
+`API_RATE_LIMIT_MAX_ATTEMPTS` caps how many times the app will retry a rate-limited model call before failing.
+
 ## What Comes Next
 
 Phase 3 can add hybrid retrieval and a FastAPI interface. Hybrid retrieval would combine vector search with keyword scoring, which helps exact product names, dates, and policy terms. FastAPI would turn the CLI workflow into a local HTTP app while keeping the same Chroma, SQLite, cache, metrics, and LangGraph core.

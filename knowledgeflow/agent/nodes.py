@@ -26,6 +26,7 @@ from knowledgeflow.observability.metrics import (
     TOKENS_USED_TOTAL,
 )
 from knowledgeflow.observability.tracing import trace_node
+from knowledgeflow.utils.rate_limit import run_with_rate_limit_backoff
 from knowledgeflow.retrieval.retriever import Retriever
 
 console = Console()
@@ -39,6 +40,7 @@ def _make_llm(config: Config) -> ChatOpenAI:
         model=config.model_name,
         api_key=config.github_token,
         base_url=config.github_models_base_url,
+        max_retries=0,
     )
 
 
@@ -51,7 +53,12 @@ def make_query_router(config: Config) -> Callable[[AgentState], dict[str, str]]:
     def query_router(state: AgentState) -> dict[str, str]:
         """Classify the user query into one retrieval strategy label."""
 
-        response = (ROUTER_PROMPT | llm).invoke({"query": state["query"]})
+        response = run_with_rate_limit_backoff(
+            lambda: (ROUTER_PROMPT | llm).invoke({"query": state["query"]}),
+            label="query_router",
+            min_delay_seconds=config.api_rate_limit_cooldown_seconds,
+            max_attempts=config.api_rate_limit_max_attempts,
+        )
         LLM_CALLS_TOTAL.labels(node="query_router").inc()
         raw_response = str(response.content)
         try:
@@ -110,8 +117,13 @@ def make_answer_generator(config: Config) -> Callable[[AgentState], dict[str, st
     def answer_generator_node(state: AgentState) -> dict[str, str]:
         """Generate a grounded answer using the original question and context."""
 
-        response = (ANSWER_PROMPT | llm).invoke(
-            {"question": state["original_query"], "context": state["context"]}
+        response = run_with_rate_limit_backoff(
+            lambda: (ANSWER_PROMPT | llm).invoke(
+                {"question": state["original_query"], "context": state["context"]}
+            ),
+            label="answer_generator",
+            min_delay_seconds=config.api_rate_limit_cooldown_seconds,
+            max_attempts=config.api_rate_limit_max_attempts,
         )
         answer = str(response.content)
         usage = response.response_metadata.get("token_usage", {})
@@ -149,12 +161,17 @@ def make_self_critique(config: Config) -> Callable[[AgentState], dict[str, float
         means: the answer is not grounded - we should retrieve better context.
         """
 
-        response = (SELF_CRITIQUE_PROMPT | llm).invoke(
-            {
-                "question": state["original_query"],
-                "context": state["context"],
-                "answer": state["answer"],
-            }
+        response = run_with_rate_limit_backoff(
+            lambda: (SELF_CRITIQUE_PROMPT | llm).invoke(
+                {
+                    "question": state["original_query"],
+                    "context": state["context"],
+                    "answer": state["answer"],
+                }
+            ),
+            label="self_critique",
+            min_delay_seconds=config.api_rate_limit_cooldown_seconds,
+            max_attempts=config.api_rate_limit_max_attempts,
         )
         raw_response = str(response.content)
         try:
@@ -189,12 +206,17 @@ def make_query_rewriter(config: Config) -> Callable[[AgentState], dict[str, str 
     def query_rewriter_node(state: AgentState) -> dict[str, str | int]:
         """Rewrite the original query to improve the next retrieval attempt."""
 
-        response = (REWRITER_PROMPT | llm).invoke(
-            {
-                "original_query": state["original_query"],
-                "context": state["context"],
-                "critique_reasoning": state["critique_reasoning"],
-            }
+        response = run_with_rate_limit_backoff(
+            lambda: (REWRITER_PROMPT | llm).invoke(
+                {
+                    "original_query": state["original_query"],
+                    "context": state["context"],
+                    "critique_reasoning": state["critique_reasoning"],
+                }
+            ),
+            label="query_rewriter",
+            min_delay_seconds=config.api_rate_limit_cooldown_seconds,
+            max_attempts=config.api_rate_limit_max_attempts,
         )
         rewritten = str(response.content).strip().strip('"').strip("'")
         new_retry_count = state["retry_count"] + 1

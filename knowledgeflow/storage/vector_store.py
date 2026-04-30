@@ -14,6 +14,7 @@ from knowledgeflow.config import Config
 from knowledgeflow.ingestion.embedder import EmbedderService
 from knowledgeflow.observability.logging_config import get_logger
 from knowledgeflow.observability.metrics import CHUNKS_IN_STORE
+from knowledgeflow.utils.rate_limit import run_with_rate_limit_backoff
 
 logger = get_logger(__name__)
 
@@ -94,7 +95,12 @@ class VectorStore:
             task = progress.add_task("Embedding chunks", total=len(chunks))
             for start in range(0, len(chunks), batch_size):
                 batch = chunks[start : start + batch_size]
-                self.store.add_documents(batch)
+                run_with_rate_limit_backoff(
+                    lambda batch=batch: self.store.add_documents(batch),
+                    label="vector_store_add_documents",
+                    min_delay_seconds=self.config.api_rate_limit_cooldown_seconds,
+                    max_attempts=self.config.api_rate_limit_max_attempts,
+                )
                 progress.update(task, advance=len(batch))
 
         total = self._count_vectors()
@@ -109,7 +115,12 @@ class VectorStore:
     def similarity_search(self, query: str, k: int) -> list[Document]:
         """Return the top-k most similar chunks for a query."""
 
-        return self.store.similarity_search(query, k=k)
+        return run_with_rate_limit_backoff(
+            lambda: self.store.similarity_search(query, k=k),
+            label="vector_store_similarity_search",
+            min_delay_seconds=self.config.api_rate_limit_cooldown_seconds,
+            max_attempts=self.config.api_rate_limit_max_attempts,
+        )
 
     def clear(self) -> None:
         """Delete and recreate the configured vector collection."""

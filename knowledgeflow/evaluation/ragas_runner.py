@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import time
 import warnings
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,9 @@ from knowledgeflow.retrieval.retriever import Retriever
 from knowledgeflow.storage.cache import InMemoryCache
 from knowledgeflow.storage.database import EvalRun, log_query
 from knowledgeflow.storage.vector_store import VectorStore
+from knowledgeflow.utils.rate_limit import run_with_rate_limit_backoff
+
+from langsmith import client
 
 console = Console()
 logger = get_logger(__name__)
@@ -63,6 +67,7 @@ def _make_ragas_llm(config: Config) -> LangchainLLMWrapper:
         model=config.model_name,
         api_key=config.github_token,
         base_url=config.github_models_base_url,
+        max_retries=0,
     )
     return LangchainLLMWrapper(llm)
 
@@ -72,6 +77,25 @@ def _make_ragas_embeddings(config: Config) -> LangchainEmbeddingsWrapper:
 
     embeddings = EmbedderService(config).get_embeddings()
     return LangchainEmbeddingsWrapper(embeddings)
+
+
+def _json_safe(value: Any) -> Any:
+    """Convert non-JSON-native values into serializable equivalents."""
+
+    if isinstance(value, dict):
+        return {key: _json_safe(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, tuple):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if hasattr(value, "isoformat") and callable(getattr(value, "isoformat")):
+        try:
+            return value.isoformat()
+        except Exception:
+            return str(value)
+    return value
 
 
 def run_agent_for_examples(
@@ -151,19 +175,25 @@ def run_ragas_evaluation(
     ]
     run_config = RunConfig(
         timeout=180,
-        max_retries=10,
-        max_wait=60,
+        max_retries=1,
+        max_wait=config.api_rate_limit_cooldown_seconds,
         max_workers=1
     )
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=DeprecationWarning, module="ragas")
-        result = evaluate(
-            dataset=dataset,
-            metrics=metrics,
-            llm=_make_ragas_llm(config),
-            embeddings=_make_ragas_embeddings(config),
-            run_config=run_config,
-            raise_exceptions=False,
+        time.sleep(65)
+        result = run_with_rate_limit_backoff(
+            lambda: evaluate(
+                dataset=dataset,
+                metrics=metrics,
+                llm=_make_ragas_llm(config),
+                embeddings=_make_ragas_embeddings(config),
+                run_config=run_config,
+                raise_exceptions=False,
+            ),
+            label="ragas_evaluate",
+            min_delay_seconds=config.api_rate_limit_cooldown_seconds,
+            max_attempts=config.api_rate_limit_max_attempts,
         )
 
     scores_df = result.to_pandas()
@@ -190,7 +220,7 @@ def persist_eval_result(
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
-        json.dumps({"summary": summary, "rows": rows}, indent=2),
+        json.dumps(_json_safe({"summary": summary, "rows": rows}), indent=2),
         encoding="utf-8",
     )
     with Session(engine) as session:

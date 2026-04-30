@@ -91,6 +91,14 @@ class Config:
     # Set to DEBUG to log full prompt content.
     # WARNING: DEBUG logs contain full document text - avoid with sensitive docs.
 
+    api_rate_limit_cooldown_seconds: int = 60
+    # Minimum wait before retrying a 429 response.
+    # GitHub Models rate limits can recover on a ~1 minute boundary.
+
+    api_rate_limit_max_attempts: int = 3
+    # Total attempts for a rate-limited API call, including the first one.
+    # Keeps retries bounded so a stalled provider does not hang the app forever.
+
 
 def load_config() -> Config:
     """Load configuration from .env and environment variables."""
@@ -125,4 +133,6 @@ def load_config() -> Config:
         langsmith_project=os.getenv("LANGSMITH_PROJECT", "knowledgeflow"),
         metrics_port=int(os.getenv("METRICS_PORT", "8001")),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
+        api_rate_limit_cooldown_seconds=int(os.getenv("API_RATE_LIMIT_COOLDOWN_SECONDS", "60")),
+        api_rate_limit_max_attempts=int(os.getenv("API_RATE_LIMIT_MAX_ATTEMPTS", "3")),
     )
