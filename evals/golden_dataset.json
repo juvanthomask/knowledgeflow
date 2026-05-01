@@ -1,0 +1,8 @@
+[
+  {
+    "id": "q3_revenue",
+    "question": "What was Arclight's Q3 2024 revenue?",
+    "reference": "Arclight Systems reported Q3 2024 revenue of $42.3 million, up 18% year over year.",
+    "expected_sources": ["sample_report.md"]
+  }
+]
