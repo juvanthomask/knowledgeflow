@@ -34,4 +34,3 @@ class Retriever:
             self.cache.set(cache_key, result)
         logger.info("retrieval_completed", query=query, chunks=len(chunks))
         return result
-
