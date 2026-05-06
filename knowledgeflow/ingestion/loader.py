@@ -22,6 +22,7 @@ class DocumentLoader:
             return []
 
         documents: list[Document] = []
+        parent_index = 0
         for path in sorted(docs_dir.rglob("*")):
             if path.is_dir():
                 continue
@@ -31,7 +32,16 @@ class DocumentLoader:
             text = self._read_file(path)
             if not text.strip():
                 continue
-            documents.append(Document(page_content=text, metadata={"source": str(path)}))
+            documents.append(
+                Document(
+                    page_content=text,
+                    metadata={
+                        "source": str(path),
+                        "parent_index": parent_index,
+                    },
+                )
+            )
+            parent_index += 1
         logger.info("documents_loaded", count=len(documents))
         return documents
 
@@ -43,4 +53,3 @@ class DocumentLoader:
                     pieces.append(page.extract_text() or "")
             return "\n".join(pieces)
         return path.read_text(encoding="utf-8", errors="ignore")
-

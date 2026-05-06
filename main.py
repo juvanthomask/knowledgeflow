@@ -34,6 +34,14 @@ from knowledgeflow.storage.vector_store import VectorStore
 console = Console()
 
 
+def _chunk_output(chunk) -> str:
+    metadata = getattr(chunk, "metadata", {}) or {}
+    source = metadata.get("source", "unknown")
+    parent_index = metadata.get("parent_index", "unknown")
+    chunk_index = metadata.get("chunk_index", "unknown")
+    return f"{source} (parent_index={parent_index}, chunk_index={chunk_index})"
+
+
 def init_observability(config: Config) -> None:
     setup_logging(config.log_level)
     start_metrics_server(config.metrics_port)
@@ -94,6 +102,12 @@ def query_command(config: Config, question: str, debug: bool = False) -> None:
         console.print("[bold]Sources[/bold]")
         for source in sources:
             console.print(f"- {source}")
+
+    retrieved_chunks = final_state.get("retrieved_chunks", [])
+    if retrieved_chunks:
+        console.print("[bold]Retrieved chunks[/bold]")
+        for chunk in retrieved_chunks:
+            console.print(f"- {_chunk_output(chunk)}")
 
 
 def evaluate_command(config: Config, dataset_path: str, output_path: str) -> None:

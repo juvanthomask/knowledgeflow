@@ -28,6 +28,7 @@ class ChunkSplitter:
                             metadata={
                                 **document.metadata,
                                 "source": source,
+                                "parent_index": document.metadata.get("parent_index"),
                                 "chunk_index": index,
                                 "start": start,
                                 "end": end,
@@ -37,4 +38,3 @@ class ChunkSplitter:
                 index += 1
                 start += step
         return chunks
-

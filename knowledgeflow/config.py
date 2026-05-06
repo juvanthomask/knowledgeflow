@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 
 @dataclass(slots=True)
 class Config:
+    """Holds runtime configuration loaded from environment variables."""
+
     github_token: str = ""
     github_models_base_url: str = "https://models.github.ai/inference"
     model_name: str = "openai/gpt-4.1"
@@ -34,6 +36,11 @@ class Config:
     langsmith_project: str = "knowledgeflow"
     metrics_port: int = 8001
     log_level: str = "INFO"
+    redis_url: str = ""
+    session_ttl_seconds: int = 3600
+    chat_history_window: int = 10
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
 
     api_rate_limit_cooldown_seconds: int = 60
     api_rate_limit_max_attempts: int = 3
@@ -45,6 +52,8 @@ def _env(name: str, default: str) -> str:
 
 
 def load_config() -> Config:
+    """Loads configuration from the process environment and optional .env file."""
+
     load_dotenv()
     return Config(
         github_token=_env("GITHUB_TOKEN", ""),
@@ -67,7 +76,11 @@ def load_config() -> Config:
         langsmith_project=_env("LANGSMITH_PROJECT", "knowledgeflow"),
         metrics_port=int(_env("METRICS_PORT", "8001")),
         log_level=_env("LOG_LEVEL", "INFO"),
+        redis_url=_env("REDIS_URL", ""),
+        session_ttl_seconds=int(_env("SESSION_TTL_SECONDS", "3600")),
+        chat_history_window=int(_env("CHAT_HISTORY_WINDOW", "10")),
+        api_host=_env("API_HOST", "0.0.0.0"),
+        api_port=int(_env("API_PORT", "8000")),
         api_rate_limit_cooldown_seconds=int(_env("API_RATE_LIMIT_COOLDOWN_SECONDS", "60")),
         api_rate_limit_max_attempts=int(_env("API_RATE_LIMIT_MAX_ATTEMPTS", "3")),
     )
-

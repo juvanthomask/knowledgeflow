@@ -39,6 +39,14 @@ st.title("KnowledgeFlow")
 question = st.text_input("Question")
 debug = st.checkbox("Debug")
 
+
+def _chunk_output(chunk) -> str:
+    metadata = getattr(chunk, "metadata", {}) or {}
+    source = metadata.get("source", "unknown")
+    parent_index = metadata.get("parent_index", "unknown")
+    chunk_index = metadata.get("chunk_index", "unknown")
+    return f"{source} (parent_index={parent_index}, chunk_index={chunk_index})"
+
 if st.button("Run") and question:
     run_id = uuid4()
     started = perf_counter()
@@ -51,4 +59,7 @@ if st.button("Run") and question:
         "confidence_score": state.get("confidence_score"),
         "sources": state.get("sources", []),
     })
-
+    retrieved_chunks = state.get("retrieved_chunks", [])
+    if retrieved_chunks:
+        st.subheader("Retrieved chunks")
+        st.write([_chunk_output(chunk) for chunk in retrieved_chunks])
