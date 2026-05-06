@@ -12,6 +12,7 @@ from knowledgeflow.agent.prompts import (
     ROUTER_PROMPT,
     SELF_CRITIQUE_PROMPT,
 )
+from knowledgeflow.chat.fast_path import build_greeting_response, is_greeting_message
 from knowledgeflow.observability.metrics import (
     LLM_COMPLETION_TOKENS_TOTAL,
     LLM_PROMPT_TOKENS_TOTAL,
@@ -78,6 +79,27 @@ def make_query_router(config) -> Callable:
         )
 
     return query_router
+
+
+def make_fast_path_router() -> Callable:
+    @trace_node("fast_path_router")
+    def fast_path_router(state):
+        message = str(state.get("original_query") or state.get("query") or "")
+        if is_greeting_message(message):
+            return {"fast_path": "greeting"}
+        return {"fast_path": "normal"}
+
+    return fast_path_router
+
+
+def make_greeting_responder() -> Callable:
+    @trace_node("greeting_responder")
+    def greeting_responder(state):
+        payload = build_greeting_response()
+        payload["fast_path"] = "greeting"
+        return payload
+
+    return greeting_responder
 
 
 def make_retriever_node(config, retriever) -> Callable:
@@ -176,4 +198,3 @@ def make_query_rewriter(config) -> Callable:
         )
 
     return query_rewriter
-

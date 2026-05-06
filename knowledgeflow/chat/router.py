@@ -63,7 +63,7 @@ async def send_message(
     started = perf_counter()
     final_state = await run_in_threadpool(
         request.app.state.graph.invoke,
-        initial_state(context_query),
+        initial_state(context_query, original_query=payload.message),
         config={"run_id": run_id},
     )
     latency_ms = (perf_counter() - started) * 1000.0

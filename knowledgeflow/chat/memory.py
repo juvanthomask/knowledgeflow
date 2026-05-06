@@ -5,7 +5,10 @@ import json
 from datetime import datetime, timedelta, timezone
 from threading import RLock
 
-import redis
+try:
+    import redis
+except ModuleNotFoundError:  # pragma: no cover - optional dependency
+    redis = None
 
 from knowledgeflow.chat.session import ChatMessage, ChatSession, SessionStore
 from knowledgeflow.config import Config
@@ -119,6 +122,10 @@ class RedisSessionStore(SessionStore):
         self._fallback = InMemorySessionStore(ttl_seconds)
         self._client: redis.Redis | None = None
         self._available = False
+
+        if redis is None:
+            logger.warning("redis_dependency_missing", redis_url=redis_url)
+            return
 
         try:
             client = redis.from_url(redis_url, decode_responses=True)

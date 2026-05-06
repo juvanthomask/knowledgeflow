@@ -6,6 +6,8 @@ from langgraph.graph import END, START, StateGraph
 
 from knowledgeflow.agent.nodes import (
     make_answer_generator,
+    make_greeting_responder,
+    make_fast_path_router,
     make_query_rewriter,
     make_query_router,
     make_retriever_node,
@@ -17,13 +19,21 @@ from knowledgeflow.agent.state import AgentState, initial_state
 def build_graph(config, retriever, cache):
     builder = StateGraph(AgentState)
 
+    builder.add_node("fast_path_router", make_fast_path_router())
+    builder.add_node("greeting_responder", make_greeting_responder())
     builder.add_node("query_router", make_query_router(config))
     builder.add_node("retriever", make_retriever_node(config, retriever))
     builder.add_node("answer_generator", make_answer_generator(config))
     builder.add_node("self_critique", make_self_critique(config))
     builder.add_node("query_rewriter", make_query_rewriter(config))
 
-    builder.add_edge(START, "query_router")
+    builder.add_edge(START, "fast_path_router")
+    builder.add_conditional_edges(
+        "fast_path_router",
+        lambda state: "greeting_responder" if state.get("fast_path") == "greeting" else "query_router",
+        ["greeting_responder", "query_router"],
+    )
+    builder.add_edge("greeting_responder", END)
     builder.add_edge("query_router", "retriever")
     builder.add_edge("retriever", "answer_generator")
     builder.add_edge("answer_generator", "self_critique")
